@@ -8,8 +8,8 @@
     "imageUrl": "https://raw.githubusercontent.com/lauristi/JFolderCollection/master/JFolderCollection/Images/plugin-thumbnail.png",
     "versions": [
       {
-        "version": "BUILD_VERSION",
-        "changelog": "Build automatizado via Jenkins.",
+        "version": "1.0.0.50",
+        "changelog": "Versão estável inicial.",
         "targetAbi": "10.9.0.0",
         "sourceUrl": "",
         "checksum": "",
