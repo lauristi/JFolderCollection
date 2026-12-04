@@ -1,0 +1,14 @@
+{
+  "guid": "c7b8d1b3-41d9-4a19-b04e-f43534455342",
+  "name": "JFolderCollection",
+  "description": "Plugin para criar e gerenciar coleções no Jellyfin a partir da estrutura de pastas.",
+  "overview": "Cria coleções automaticamente com base na estrutura de pastas de mídia.",
+  "owner": "A. Adbujamil",
+  "category": "General",
+  "version": "1.0.0.16",
+  "targetAbi": "10.11.0.0",
+  "status": "Active",
+  "autoUpdate": false,
+  "imagePath": "plugin-thumbnail.png",
+  "timestamp": "2026-12-04T15:00:00Z"
+}

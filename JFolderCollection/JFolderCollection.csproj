@@ -3,47 +3,40 @@
   <PropertyGroup>
     <TargetFramework>net9.0</TargetFramework>
     <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
     <RootNamespace>JFolderCollection</RootNamespace>
-	<GenerateDocumentationFile>true</GenerateDocumentationFile>
-	<Nullable>enable</Nullable>
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+    <EnableDynamicLoading>true</EnableDynamicLoading>
 
-  <!-- 🔧 Metadados do plugin -->
-  <AssemblyName>JFolderCollection</AssemblyName>
-  <Version>1.0.0.15</Version>
-  <Authors>A. Adbujamil</Authors>
-  <Company>Desenvolvedor Independente</Company>
-  <Description>Plugin for creating collections based on folder structure</Description>
-  <RepositoryUrl>https://github.com/seuusuario/jellyfin-plugin-template</RepositoryUrl>
+    <AssemblyName>JFolderCollection</AssemblyName>
+    <Version>1.0.0.16</Version>
+    <Authors>A. Adbujamil</Authors>
+    <Company>Desenvolvedor Independente</Company>
+    <Description>Plugin for creating Jellyfin collections based on folder structure</Description>
   </PropertyGroup>
 
   <ItemGroup>
-    <Compile Remove="Controllers\CollectionController.cs" />
-    <Compile Remove="Controllers\FolderController.cs" />
+    <PackageReference Include="Jellyfin.Controller" Version="10.11.0" PrivateAssets="All" ExcludeAssets="runtime" />
+    <PackageReference Include="Jellyfin.Model" Version="10.11.0" PrivateAssets="All" ExcludeAssets="runtime" />
   </ItemGroup>
 
-	<ItemGroup>
-		<PackageReference Include="Jellyfin.Controller" Version="10.11.0" PrivateAssets="All" />
-		<PackageReference Include="Jellyfin.Model" Version="10.11.0" PrivateAssets="All" />
-		<PackageReference Include="MediaBrowser.Common" Version="4.9.1.90" PrivateAssets="All" />
-	</ItemGroup>
+  <ItemGroup>
+    <EmbeddedResource Include="Configuration\configPage.html" />
+    <EmbeddedResource Include="Images\plugin-thumbnail.png" />
+    <EmbeddedResource Include="Images\plugin-icon.png" />
+  </ItemGroup>
 
-	<ItemGroup>
-		<EmbeddedResource Include="Configuration\configPage.html" />
-	</ItemGroup>
+  <ItemGroup>
+    <None Update="meta.json">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </None>
+    <None Include="Images\plugin-thumbnail.png" Link="plugin-thumbnail.png">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </None>
+  </ItemGroup>
 
-	<ItemGroup>
-		<None Update="log.txt">
-			<CopyToOutputDirectory>Always</CopyToOutputDirectory>
-		</None>
-		<None Update="manifest.json">
-			<CopyToOutputDirectory>Always</CopyToOutputDirectory>
-		</None>
-	</ItemGroup>
-
-	<!-- 🖼️ Incluir ambas as imagens -->
-	<ItemGroup>
-		<EmbeddedResource Include="Images\plugin-thumbnail.png" />
-		<EmbeddedResource Include="Images\plugin-icon.png" />
-	</ItemGroup>
+  <Target Name="DeployToJellyfin" AfterTargets="Build" Condition="'$(DeployOnBuild)' == 'true'">
+    <Exec Command="powershell -NoProfile -ExecutionPolicy Bypass -File &quot;$(MSBuildProjectDirectory)\deploy.ps1&quot; -Configuration &quot;$(Configuration)&quot; -SkipBuild" />
+  </Target>
 
 </Project>

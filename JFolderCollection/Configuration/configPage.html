@@ -3,214 +3,184 @@
 <head>
     <meta charset="utf-8">
     <title>JFolderCollection Config</title>
-    <style>
-        /* ── Seletor de Diretório Inline ─────────────────────────────────
-           Substitui o directorybrowser nativo do Jellyfin que foi migrado
-           para React no 10.11 e não é mais confiável via require() AMD.
-           Usamos um modal simples que chama nosso próprio endpoint de
-           listagem de pastas — o mesmo usado pelo botão "Listar Pastas".
-        ──────────────────────────────────────────────────────────────── */
-        #dirBrowserOverlay {
-            display: none;
-            position: fixed;
-            top: 0;
-            left: 0;
-            width: 100%;
-            height: 100%;
-            background: rgba(0,0,0,0.75);
-            z-index: 9999;
-            align-items: center;
-            justify-content: center;
-        }
-
-            #dirBrowserOverlay.active {
-                display: flex;
-            }
-
-        #dirBrowserBox {
-            background: #1c1c1c;
-            border: 1px solid #444;
-            border-radius: 6px;
-            width: 560px;
-            max-width: 95vw;
-            max-height: 80vh;
-            display: flex;
-            flex-direction: column;
-            padding: 16px;
-            gap: 10px;
-        }
-
-        #dirBrowserTitle {
-            font-size: 1em;
-            font-weight: bold;
-            color: #fff;
-            margin: 0;
-        }
-
-        #dirBrowserCurrentPath {
-            font-size: 0.8em;
-            color: #aaa;
-            word-break: break-all;
-            min-height: 1.2em;
-        }
-
-        #dirBrowserList {
-            list-style: none;
-            padding: 0;
-            margin: 0;
-            overflow-y: auto;
-            flex: 1;
-            border: 1px solid #333;
-            border-radius: 4px;
-            min-height: 200px;
-        }
-
-            #dirBrowserList li {
-                padding: 8px 12px;
-                cursor: pointer;
-                color: #ccc;
-                border-bottom: 1px solid #2a2a2a;
-            }
-
-                #dirBrowserList li:hover {
-                    background: #2e2e2e;
-                    color: #fff;
-                }
-
-                #dirBrowserList li.up {
-                    color: #90caf9;
-                }
-
-        #dirBrowserActions {
-            display: flex;
-            gap: 8px;
-            justify-content: flex-end;
-        }
-    </style>
 </head>
 <body>
-
-    <!-- ── Modal: Seletor de Diretório ─────────────────────────────── -->
-    <div id="dirBrowserOverlay">
-        <div id="dirBrowserBox">
-            <p id="dirBrowserTitle">Selecionar Diretório</p>
-            <div id="dirBrowserCurrentPath">/</div>
-            <ul id="dirBrowserList"></ul>
-            <div id="dirBrowserActions">
-                <button is="emby-button" type="button" class="raised emby-button" id="dirBrowserCancel">
-                    <span>Cancelar</span>
-                </button>
-                <button is="emby-button" type="button" class="raised button-submit emby-button" id="dirBrowserSelect">
-                    <span>Selecionar esta pasta</span>
-                </button>
-            </div>
-        </div>
-    </div>
-
-    <!-- ── Página Principal ─────────────────────────────────────────── -->
     <div id="JFolderConfigPage"
          data-role="page"
          class="page type-interior pluginConfigurationPage"
          data-require="emby-input,emby-button,emby-select,emby-checkbox">
 
         <div data-role="content">
-            <div class="content-primary">
+            <div class="content-primary jfc-container">
 
-                <h2>JFolderCollection</h2>
+                <div class="jfc-header">
+                    <div>
+                        <h2 class="jfc-title">JFolderCollection</h2>
+                        <p class="jfc-subtitle">
+                            Crie e mantenha coleções no Jellyfin automaticamente a partir da estrutura de pastas do servidor.
+                        </p>
+                    </div>
+                    <div class="jfc-tip-pill">
+                        Dica: também disponível em <strong>Painel → Tarefas Agendadas → JFolderCollection</strong>.
+                    </div>
+                </div>
 
                 <form id="JFolderConfigForm">
 
-                    <div class="verticalSection">
-                        <h2 class="sectionTitle">Diretórios do Servidor</h2>
+                    <!-- Card 1: Diretórios -->
+                    <section class="jfc-card">
+                        <div class="jfc-card-header">
+                            <h3 class="jfc-card-title">1. Diretórios do Servidor</h3>
+                            <p class="jfc-card-desc">
+                                Selecione a pasta raiz contendo as subpastas de coleções e, opcionalmente, a pasta onde estão os posters.
+                            </p>
+                        </div>
 
-                        <div class="inputContainer">
+                        <div class="inputContainer jfc-field">
                             <label class="inputLabel inputLabelUnfocused" for="BaseFolderPath">Caminho da Coleção de Filmes</label>
-                            <div style="display:flex; gap:10px; align-items:center;">
-                                <input id="BaseFolderPath" name="BaseFolderPath" type="text" is="emby-input" style="flex:1;" />
-                                <button type="button" is="emby-button" class="raised button-submit" id="browseBaseFolder">
-                                    <span>Browse</span>
+                            <div class="jfc-input-row">
+                                <input id="BaseFolderPath" name="BaseFolderPath" type="text" is="emby-input"
+                                       placeholder="Ex.: /mnt/filmes/Colecoes" class="jfc-flex-input" />
+                                <button type="button" is="emby-button" class="raised button-submit jfc-browse-btn" id="browseBaseFolder">
+                                    <span>Procurar...</span>
                                 </button>
                             </div>
-                            <div class="fieldDescription">Diretório raiz onde as pastas de coleções estão organizadas.</div>
+                            <div class="fieldDescription">
+                                Cada subpasta dentro deste diretório representa uma coleção, e cada subpasta interna representa um filme.
+                            </div>
                         </div>
 
-                        <div class="inputContainer">
-                            <label class="inputLabel inputLabelUnfocused" for="PosterFolderPath">Caminho dos Posters</label>
-                            <div style="display:flex; gap:10px; align-items:center;">
-                                <input id="PosterFolderPath" name="PosterFolderPath" type="text" is="emby-input" style="flex:1;" />
-                                <button type="button" is="emby-button" class="raised button-submit" id="browsePosterFolder">
-                                    <span>Browse</span>
+                        <div class="inputContainer jfc-field">
+                            <label class="inputLabel inputLabelUnfocused" for="PosterFolderPath">Caminho dos Posters (Opcional)</label>
+                            <div class="jfc-input-row">
+                                <input id="PosterFolderPath" name="PosterFolderPath" type="text" is="emby-input"
+                                       placeholder="Ex.: /mnt/filmes/Posters" class="jfc-flex-input" />
+                                <button type="button" is="emby-button" class="raised button-submit jfc-browse-btn" id="browsePosterFolder">
+                                    <span>Procurar...</span>
                                 </button>
                             </div>
-                            <div class="fieldDescription">Pasta com arquivos .png nomeados igual à pasta da coleção.</div>
+                            <div class="fieldDescription">
+                                Pasta com imagens (.png, .jpg, .jpeg ou .webp) usando o mesmo nome original da pasta da coleção.
+                            </div>
                         </div>
-                    </div>
+                    </section>
 
-                    <div class="verticalSection">
-                        <h2 class="sectionTitle">Regras de Processamento</h2>
-
-                        <div class="inputContainer">
-                            <label class="inputLabel inputLabelUnfocused" for="PrefixAtual">Buscar por (Prefixo)</label>
-                            <input id="PrefixAtual" name="PrefixAtual" type="text" is="emby-input" />
-                        </div>
-
-                        <div class="inputContainer">
-                            <label class="inputLabel inputLabelUnfocused" for="PrefixNovo">Substituir por</label>
-                            <input id="PrefixNovo" name="PrefixNovo" type="text" is="emby-input" />
-                        </div>
-
-                        <div class="checkboxContainer">
-                            <label class="checkboxLabel">
-                                <input type="checkbox" is="emby-checkbox" id="OnlyNew" />
-                                <span>Criar apenas novas coleções (pular existentes)</span>
-                            </label>
+                    <!-- Card 2: Regras de Processamento -->
+                    <section class="jfc-card">
+                        <div class="jfc-card-header">
+                            <h3 class="jfc-card-title">2. Regras de Processamento</h3>
+                            <p class="jfc-card-desc">
+                                Use a substituição de prefixo para manter pastas sem acentos ou caracteres especiais no disco
+                                (ex.: <code>Colecao Harry Potter</code>) enquanto o Jellyfin exibe o nome formatado
+                                (ex.: <code>Coleção Harry Potter</code>). Para apenas remover um prefixo, preencha
+                                <strong>Buscar por (Prefixo)</strong> e deixe <strong>Substituir por</strong> em branco.
+                            </p>
                         </div>
 
-                        <div class="checkboxContainer">
-                            <label class="checkboxLabel">
-                                <input type="checkbox" is="emby-checkbox" id="ApagarTudo" />
-                                <span>Apagar todas as coleções antes de criar</span>
-                            </label>
+                        <div class="jfc-grid-2">
+                            <div class="inputContainer jfc-field">
+                                <label class="inputLabel inputLabelUnfocused" for="PrefixAtual">Buscar por (Prefixo)</label>
+                                <input id="PrefixAtual" name="PrefixAtual" type="text" is="emby-input"
+                                       placeholder="Ex.: Colecao" />
+                                <div class="fieldDescription">Texto procurado apenas no início do nome da pasta.</div>
+                            </div>
+
+                            <div class="inputContainer jfc-field">
+                                <label class="inputLabel inputLabelUnfocused" for="PrefixNovo">Substituir por</label>
+                                <input id="PrefixNovo" name="PrefixNovo" type="text" is="emby-input"
+                                       placeholder="Ex.: Coleção (ou vazio para remover)" />
+                                <div class="fieldDescription">Novo texto inicial exibido no nome da coleção no Jellyfin.</div>
+                            </div>
                         </div>
-                    </div>
 
-                    <div class="verticalSection">
-                        <button id="createCollectionsBtn" is="emby-button" type="button" class="raised block emby-button"
-                                style="background-color:#2e7d32; color:white; padding:0.8em; font-weight:bold;">
-                            <span>EXECUTAR CRIAÇÃO DE COLEÇÕES</span>
-                        </button>
-                    </div>
+                        <div id="jfcPrefixPreview" class="jfc-preview-box"></div>
 
-                    <div class="verticalSection">
-                        <h2 class="sectionTitle">Ferramentas</h2>
-                        <div style="display:flex; gap:10px; flex-wrap:wrap; margin-bottom:15px;">
+                        <div class="jfc-options-group">
+                            <div class="jfc-option-box">
+                                <label class="checkboxLabel jfc-checkbox-label">
+                                    <input type="checkbox" is="emby-checkbox" id="OnlyNew" />
+                                    <span>Criar apenas novas coleções (pular existentes)</span>
+                                </label>
+                                <div class="jfc-option-help">
+                                    Recomendado para execuções incrementais. Quando desmarcado, coleções existentes recebem novos filmes encontrados sem gerar duplicidade.
+                                </div>
+                            </div>
+
+                            <div id="jfcDangerOptionBox" class="jfc-option-box jfc-danger-box">
+                                <label class="checkboxLabel jfc-checkbox-label">
+                                    <input type="checkbox" is="emby-checkbox" id="ApagarTudo" />
+                                    <span>Apagar todas as coleções antes de criar</span>
+                                </label>
+                                <div class="jfc-option-help">
+                                    Atenção: remove todas as coleções atuais da biblioteca do Jellyfin antes de recriá-las. Os arquivos de vídeo no disco não são apagados.
+                                </div>
+                            </div>
+                        </div>
+                    </section>
+
+                    <!-- Card 3: Salvar e Executar -->
+                    <section class="jfc-card">
+                        <div class="jfc-card-header">
+                            <h3 class="jfc-card-title">3. Salvar e Executar</h3>
+                            <p class="jfc-card-desc">
+                                Salve suas configurações para uso futuro (inclusive na tarefa agendada) ou execute a criação das coleções agora.
+                            </p>
+                        </div>
+
+                        <div class="jfc-action-bar">
+                            <button is="emby-button" type="submit" class="raised button-submit emby-button jfc-action-btn">
+                                <span>Salvar Configurações</span>
+                            </button>
+                            <button id="createCollectionsBtn" is="emby-button" type="button" class="raised emby-button jfc-action-btn jfc-btn-execute">
+                                <span>Executar Criação de Coleções</span>
+                            </button>
+                        </div>
+
+                        <div id="executionResultContainer" class="jfc-result-panel" style="display:none;">
+                            <div id="executionResultMessage" class="jfc-result-message"></div>
+                            <div id="executionResultMetrics" class="jfc-metrics-grid"></div>
+                        </div>
+                    </section>
+
+                    <!-- Card 4: Ferramentas de Diagnóstico -->
+                    <section class="jfc-card">
+                        <div class="jfc-card-header">
+                            <h3 class="jfc-card-title">4. Ferramentas de Diagnóstico</h3>
+                            <p class="jfc-card-desc">
+                                Pré-visualize as pastas detectadas (já com a regra de prefixo aplicada) e verifique se existem filmes duplicados antes de executar.
+                            </p>
+                        </div>
+
+                        <div class="jfc-tools-bar">
                             <button id="loadFoldersBtn" is="emby-button" type="button" class="raised emby-button">
                                 <span>Listar Pastas</span>
                             </button>
-                            <button id="findDuplicatesBtn" is="emby-button" type="button" class="raised emby-button"
-                                    style="background-color:#1565c0; color:white;">
+                            <button id="findDuplicatesBtn" is="emby-button" type="button" class="raised emby-button jfc-btn-info">
                                 <span>Buscar Duplicados</span>
+                            </button>
+                            <button id="clearToolsBtn" is="emby-button" type="button" class="raised emby-button jfc-btn-subtle" style="display:none;">
+                                <span>Limpar Resultados</span>
                             </button>
                         </div>
 
-                        <div id="folderListContainer" style="display:none; margin-bottom:20px;">
-                            <h3 class="sectionTitle" style="font-size:0.9em;">Pastas encontradas</h3>
-                            <div class="paperList" style="max-height:300px; overflow-y:auto;">
-                                <ul id="folderList" class="itemsContainer vertical-list" style="list-style:none; padding:0; margin:0;"></ul>
+                        <div id="folderListContainer" class="jfc-tool-output" style="display:none;">
+                            <div class="jfc-tool-output-header">
+                                <span class="jfc-tool-output-title">Pastas encontradas</span>
+                                <span id="folderCountBadge" class="jfc-badge">0</span>
+                            </div>
+                            <div class="jfc-scroll-box">
+                                <ul id="folderList" class="jfc-folder-list"></ul>
                             </div>
                         </div>
 
-                        <div id="duplicatesListContainer" style="display:none; margin-bottom:20px;">
-                            <h3 class="sectionTitle" style="font-size:0.9em;">Filmes duplicados</h3>
-                            <div id="duplicatesList"></div>
+                        <div id="duplicatesListContainer" class="jfc-tool-output" style="display:none;">
+                            <div class="jfc-tool-output-header">
+                                <span class="jfc-tool-output-title">Filmes duplicados</span>
+                                <span id="duplicatesCountBadge" class="jfc-badge">0</span>
+                            </div>
+                            <div id="duplicatesList" class="jfc-scroll-box jfc-dup-container"></div>
                         </div>
-                    </div>
-
-                    <div style="margin-top:2em; border-top:1px solid #333; padding-top:1em;">
-                        <button is="emby-button" type="submit" class="raised button-submit block emby-button">
-                            <span>Salvar Configurações</span>
-                        </button>
-                    </div>
+                    </section>
 
                 </form>
             </div>
@@ -220,90 +190,339 @@
             (function () {
                 'use strict';
 
-                const PLUGIN_ID = 'c7b8d1b3-41d9-4a19-b04e-f43534455342';
+                var PLUGIN_ID = 'c7b8d1b3-41d9-4a19-b04e-f43534455342';
+                var PAGE_STYLE_ID = 'jfcPageStyle';
+                var MODAL_STYLE_ID = 'jfcDirBrowserStyle';
+                var MODAL_OVERLAY_ID = 'jfcDirBrowserOverlay';
 
-                // Estado do seletor de diretório
                 var _dirInputTarget = null;
-                var _dirCurrentPath = '/';
+                var _dirCurrentPath = '';
+                var _dirKeydownHandler = null;
+                var _requestSeq = 0;
 
-                // ── Inicialização ───────────────────────────────────────────────
-                document.querySelector('#JFolderConfigPage').addEventListener('pageshow', function () {
-                    var page = this;
-                    Dashboard.showLoadingMsg();
+                var page = document.querySelector('#JFolderConfigPage');
 
-                    ApiClient.getPluginConfiguration(PLUGIN_ID).then(function (config) {
-                        page.querySelector('#BaseFolderPath').value = config.BaseFolderPath || '';
-                        page.querySelector('#PosterFolderPath').value = config.PosterFolderPath || '';
-                        page.querySelector('#PrefixAtual').value = config.PrefixAtual || '';
-                        page.querySelector('#PrefixNovo').value = config.PrefixNovo || '';
-                        page.querySelector('#ApagarTudo').checked = config.ApagarTudo || false;
-                        page.querySelector('#OnlyNew').checked = (config.OnlyNew !== false);
-                        Dashboard.hideLoadingMsg();
+                ensurePageStyle();
+
+                // ── Inicialização de eventos (registrados uma única vez) ────────
+                if (page && !page.dataset.jfcBound) {
+                    page.dataset.jfcBound = 'true';
+
+                    page.addEventListener('pageshow', function () {
+                        ensurePageStyle();
+                        loadConfiguration(page);
+                    });
+
+                    page.addEventListener('pagehide', function () {
+                        closeDirBrowser();
                     });
 
                     page.querySelector('#browseBaseFolder').addEventListener('click', function () {
                         openDirBrowser(page.querySelector('#BaseFolderPath'));
                     });
+
                     page.querySelector('#browsePosterFolder').addEventListener('click', function () {
                         openDirBrowser(page.querySelector('#PosterFolderPath'));
                     });
+
+                    page.querySelector('#PrefixAtual').addEventListener('input', function () {
+                        updatePrefixPreview(page);
+                    });
+
+                    page.querySelector('#PrefixNovo').addEventListener('input', function () {
+                        updatePrefixPreview(page);
+                    });
+
+                    page.querySelector('#ApagarTudo').addEventListener('change', function () {
+                        updateDangerOptionState(page);
+                    });
+
                     page.querySelector('#createCollectionsBtn').addEventListener('click', function () {
                         executeCreateCollections(page);
                     });
+
                     page.querySelector('#loadFoldersBtn').addEventListener('click', function () {
                         loadFolders(page);
                     });
+
                     page.querySelector('#findDuplicatesBtn').addEventListener('click', function () {
                         loadDuplicateMovies(page);
                     });
+
+                    page.querySelector('#clearToolsBtn').addEventListener('click', function () {
+                        clearToolResults(page);
+                    });
+
                     page.querySelector('#JFolderConfigForm').addEventListener('submit', function (e) {
                         e.preventDefault();
                         saveSettings(page);
                     });
-                });
+                }
 
-                // ── Salvar ──────────────────────────────────────────────────────
-                function saveSettings(page) {
+                // ── Estilos da página (injetados em document.head para sobreviver ao viewmanager) ──
+                function ensurePageStyle() {
+                    if (document.getElementById(PAGE_STYLE_ID)) {
+                        return;
+                    }
+
+                    var style = document.createElement('style');
+                    style.id = PAGE_STYLE_ID;
+                    style.textContent =
+                        '#JFolderConfigPage .jfc-container { max-width: 880px; padding-bottom: 3em; }' +
+                        '#JFolderConfigPage .jfc-header {' +
+                        '  display: flex; flex-direction: column; gap: 10px; margin-bottom: 1.5em;' +
+                        '}' +
+                        '#JFolderConfigPage .jfc-title { margin: 0; font-size: 1.75em; font-weight: 600; }' +
+                        '#JFolderConfigPage .jfc-subtitle { margin: 4px 0 0 0; color: rgba(255,255,255,0.7); font-size: 0.95em; }' +
+                        '#JFolderConfigPage .jfc-tip-pill {' +
+                        '  display: inline-block; align-self: flex-start; font-size: 0.84em;' +
+                        '  color: #b3e5fc; background: rgba(0, 164, 220, 0.12);' +
+                        '  border: 1px solid rgba(0, 164, 220, 0.3); border-radius: 6px; padding: 6px 12px;' +
+                        '}' +
+                        '#JFolderConfigPage .jfc-card {' +
+                        '  background: rgba(255, 255, 255, 0.035); border: 1px solid rgba(255, 255, 255, 0.09);' +
+                        '  border-radius: 8px; padding: 20px; margin-bottom: 18px;' +
+                        '}' +
+                        '#JFolderConfigPage .jfc-card-header { margin-bottom: 16px; }' +
+                        '#JFolderConfigPage .jfc-card-title { margin: 0 0 6px 0; font-size: 1.15em; font-weight: 600; color: #fff; }' +
+                        '#JFolderConfigPage .jfc-card-desc {' +
+                        '  margin: 0; font-size: 0.88em; line-height: 1.5; color: rgba(255,255,255,0.68);' +
+                        '}' +
+                        '#JFolderConfigPage .jfc-card-desc code {' +
+                        '  background: rgba(255,255,255,0.09); padding: 1px 6px; border-radius: 4px;' +
+                        '  font-family: Consolas, Menlo, monospace; font-size: 0.92em; color: #e0f7fa;' +
+                        '}' +
+                        '#JFolderConfigPage .jfc-field { margin-bottom: 16px; }' +
+                        '#JFolderConfigPage .jfc-field:last-child { margin-bottom: 0; }' +
+                        '#JFolderConfigPage .jfc-input-row { display: flex; gap: 10px; align-items: stretch; }' +
+                        '#JFolderConfigPage .jfc-flex-input { flex: 1; }' +
+                        '#JFolderConfigPage .jfc-browse-btn { white-space: nowrap; margin: 0; padding: 0 16px; }' +
+                        '#JFolderConfigPage .jfc-grid-2 {' +
+                        '  display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px;' +
+                        '}' +
+                        '@media (max-width: 680px) {' +
+                        '  #JFolderConfigPage .jfc-grid-2 { grid-template-columns: 1fr; }' +
+                        '  #JFolderConfigPage .jfc-action-bar { flex-direction: column; }' +
+                        '}' +
+                        '#JFolderConfigPage .jfc-preview-box {' +
+                        '  margin: 12px 0 18px 0; padding: 10px 14px; border-radius: 6px;' +
+                        '  background: rgba(0, 0, 0, 0.35); border: 1px solid rgba(255,255,255,0.08);' +
+                        '  font-size: 0.88em; color: #ccc; line-height: 1.45;' +
+                        '}' +
+                        '#JFolderConfigPage .jfc-preview-arrow { color: #00a4dc; font-weight: bold; margin: 0 6px; }' +
+                        '#JFolderConfigPage .jfc-preview-result { color: #81c784; font-weight: 600; }' +
+                        '#JFolderConfigPage .jfc-options-group { display: flex; flex-direction: column; gap: 12px; }' +
+                        '#JFolderConfigPage .jfc-option-box {' +
+                        '  padding: 12px 14px; border-radius: 6px; background: rgba(255,255,255,0.025);' +
+                        '  border: 1px solid rgba(255,255,255,0.08);' +
+                        '}' +
+                        '#JFolderConfigPage .jfc-danger-box {' +
+                        '  border-left: 3px solid #ef5350; background: rgba(239, 83, 80, 0.06);' +
+                        '}' +
+                        '#JFolderConfigPage .jfc-danger-box.jfc-danger-active {' +
+                        '  border-color: #ef5350; background: rgba(239, 83, 80, 0.14);' +
+                        '}' +
+                        '#JFolderConfigPage .jfc-checkbox-label { margin: 0; }' +
+                        '#JFolderConfigPage .jfc-option-help {' +
+                        '  margin-top: 4px; margin-left: 32px; font-size: 0.84em; color: rgba(255,255,255,0.62); line-height: 1.4;' +
+                        '}' +
+                        '#JFolderConfigPage .jfc-action-bar { display: flex; gap: 12px; flex-wrap: wrap; }' +
+                        '#JFolderConfigPage .jfc-action-btn { flex: 1; min-width: 220px; padding: 0.85em 1.2em; font-weight: 600; margin: 0; }' +
+                        '#JFolderConfigPage .jfc-btn-execute { background-color: #2e7d32; color: #fff; }' +
+                        '#JFolderConfigPage .jfc-btn-execute:hover { background-color: #388e3c; }' +
+                        '#JFolderConfigPage .jfc-btn-info { background-color: #1565c0; color: #fff; }' +
+                        '#JFolderConfigPage .jfc-btn-subtle { background-color: rgba(255,255,255,0.1); color: #ddd; }' +
+                        '#JFolderConfigPage .jfc-result-panel {' +
+                        '  margin-top: 16px; padding: 14px; border-radius: 6px;' +
+                        '  background: rgba(46, 125, 50, 0.12); border: 1px solid rgba(102, 187, 106, 0.35);' +
+                        '}' +
+                        '#JFolderConfigPage .jfc-result-panel.jfc-result-error {' +
+                        '  background: rgba(211, 47, 47, 0.14); border-color: rgba(239, 83, 80, 0.45);' +
+                        '}' +
+                        '#JFolderConfigPage .jfc-result-message { font-size: 0.92em; font-weight: 600; color: #fff; margin-bottom: 10px; }' +
+                        '#JFolderConfigPage .jfc-metrics-grid {' +
+                        '  display: grid; grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); gap: 10px;' +
+                        '}' +
+                        '#JFolderConfigPage .jfc-metric {' +
+                        '  background: rgba(0,0,0,0.3); border-radius: 6px; padding: 10px; text-align: center;' +
+                        '}' +
+                        '#JFolderConfigPage .jfc-metric-value { font-size: 1.35em; font-weight: 700; color: #fff; display: block; }' +
+                        '#JFolderConfigPage .jfc-metric-label { font-size: 0.78em; color: rgba(255,255,255,0.68); }' +
+                        '#JFolderConfigPage .jfc-tools-bar { display: flex; gap: 10px; flex-wrap: wrap; }' +
+                        '#JFolderConfigPage .jfc-tool-output { margin-top: 16px; }' +
+                        '#JFolderConfigPage .jfc-tool-output-header {' +
+                        '  display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px;' +
+                        '}' +
+                        '#JFolderConfigPage .jfc-tool-output-title { font-size: 0.92em; font-weight: 600; color: #ddd; }' +
+                        '#JFolderConfigPage .jfc-badge {' +
+                        '  background: rgba(0, 164, 220, 0.2); color: #81d4fa; border: 1px solid rgba(0, 164, 220, 0.35);' +
+                        '  border-radius: 12px; padding: 2px 10px; font-size: 0.8em; font-weight: 600;' +
+                        '}' +
+                        '#JFolderConfigPage .jfc-scroll-box {' +
+                        '  max-height: 320px; overflow-y: auto; border-radius: 6px;' +
+                        '  background: rgba(0,0,0,0.3); border: 1px solid rgba(255,255,255,0.08);' +
+                        '}' +
+                        '#JFolderConfigPage .jfc-folder-list { list-style: none; margin: 0; padding: 0; }' +
+                        '#JFolderConfigPage .jfc-folder-list li {' +
+                        '  padding: 8px 12px; border-bottom: 1px solid rgba(255,255,255,0.06); font-size: 0.9em; color: #ddd;' +
+                        '}' +
+                        '#JFolderConfigPage .jfc-folder-list li:last-child { border-bottom: none; }' +
+                        '#JFolderConfigPage .jfc-dup-container { padding: 12px; }' +
+                        '#JFolderConfigPage .jfc-dup-item {' +
+                        '  padding-bottom: 10px; margin-bottom: 10px; border-bottom: 1px solid rgba(255,255,255,0.08);' +
+                        '}' +
+                        '#JFolderConfigPage .jfc-dup-item:last-child { border-bottom: none; margin-bottom: 0; padding-bottom: 0; }' +
+                        '#JFolderConfigPage .jfc-dup-path {' +
+                        '  display: block; font-family: Consolas, Menlo, monospace; font-size: 0.82em;' +
+                        '  color: rgba(255,255,255,0.65); word-break: break-all; margin-top: 3px;' +
+                        '}';
+
+                    document.head.appendChild(style);
+                }
+
+                // ── Prévia da regra de prefixo e destaque de opção destrutiva ──
+                function applyPrefixRuleLocal(folderName, currentPrefix, newPrefix) {
+                    if (!currentPrefix || folderName.indexOf(currentPrefix) !== 0) {
+                        return folderName;
+                    }
+                    var updated = (newPrefix || '') + folderName.substring(currentPrefix.length);
+                    return updated.trim() ? updated : folderName;
+                }
+
+                function updatePrefixPreview(view) {
+                    var box = view.querySelector('#jfcPrefixPreview');
+                    if (!box) return;
+
+                    var currentPrefix = view.querySelector('#PrefixAtual').value || '';
+                    var newPrefix = view.querySelector('#PrefixNovo').value || '';
+
+                    if (!currentPrefix) {
+                        box.innerHTML = '<strong>Prévia:</strong> regra desativada — as coleções serão criadas exatamente com o nome original das pastas.';
+                        return;
+                    }
+
+                    var sampleFolder = currentPrefix + (currentPrefix.slice(-1) === ' ' ? 'Harry Potter' : ' Harry Potter');
+                    var sampleResult = applyPrefixRuleLocal(sampleFolder, currentPrefix, newPrefix);
+                    var modeHint = newPrefix ? '' : ' <span style="color:#aaa;">(prefixo removido)</span>';
+
+                    box.innerHTML =
+                        '<strong>Prévia:</strong> ' +
+                        '<code>' + escapeHtml(sampleFolder) + '</code>' +
+                        '<span class="jfc-preview-arrow">→</span>' +
+                        '<span class="jfc-preview-result">' + escapeHtml(sampleResult) + '</span>' +
+                        modeHint;
+                }
+
+                function updateDangerOptionState(view) {
+                    var box = view.querySelector('#jfcDangerOptionBox');
+                    var checked = view.querySelector('#ApagarTudo').checked;
+                    if (!box) return;
+                    if (checked) {
+                        box.classList.add('jfc-danger-active');
+                    } else {
+                        box.classList.remove('jfc-danger-active');
+                    }
+                }
+
+                // ── Carregar Configurações ──────────────────────────────────────
+                function loadConfiguration(view) {
                     Dashboard.showLoadingMsg();
-                    ApiClient.getPluginConfiguration(PLUGIN_ID).then(function (config) {
-                        config.BaseFolderPath = page.querySelector('#BaseFolderPath').value;
-                        config.PosterFolderPath = page.querySelector('#PosterFolderPath').value;
-                        config.PrefixAtual = page.querySelector('#PrefixAtual').value;
-                        config.PrefixNovo = page.querySelector('#PrefixNovo').value;
-                        config.ApagarTudo = page.querySelector('#ApagarTudo').checked;
-                        config.OnlyNew = page.querySelector('#OnlyNew').checked;
-                        ApiClient.updatePluginConfiguration(PLUGIN_ID, config).then(function (result) {
-                            Dashboard.processPluginConfigurationUpdateResult(result);
+
+                    ApiClient.getPluginConfiguration(PLUGIN_ID)
+                        .then(function (config) {
+                            setInputValue(view.querySelector('#BaseFolderPath'), config.BaseFolderPath || '');
+                            setInputValue(view.querySelector('#PosterFolderPath'), config.PosterFolderPath || '');
+                            setInputValue(view.querySelector('#PrefixAtual'), config.PrefixAtual || '');
+                            setInputValue(view.querySelector('#PrefixNovo'), config.PrefixNovo || '');
+                            view.querySelector('#ApagarTudo').checked = config.ApagarTudo || false;
+                            view.querySelector('#OnlyNew').checked = (config.OnlyNew !== false);
+                            updatePrefixPreview(view);
+                            updateDangerOptionState(view);
+                            Dashboard.hideLoadingMsg();
+                        })
+                        .catch(function (err) {
+                            Dashboard.hideLoadingMsg();
+                            Dashboard.alert('Erro ao carregar configurações: ' + (err && err.message ? err.message : 'erro desconhecido'));
                         });
-                    });
+                }
+
+                // ── Salvar Configurações ────────────────────────────────────────
+                function saveSettings(view) {
+                    Dashboard.showLoadingMsg();
+
+                    ApiClient.getPluginConfiguration(PLUGIN_ID)
+                        .then(function (config) {
+                            config.BaseFolderPath = view.querySelector('#BaseFolderPath').value;
+                            config.PosterFolderPath = view.querySelector('#PosterFolderPath').value;
+                            config.PrefixAtual = view.querySelector('#PrefixAtual').value;
+                            config.PrefixNovo = view.querySelector('#PrefixNovo').value;
+                            config.ApagarTudo = view.querySelector('#ApagarTudo').checked;
+                            config.OnlyNew = view.querySelector('#OnlyNew').checked;
+                            return ApiClient.updatePluginConfiguration(PLUGIN_ID, config);
+                        })
+                        .then(function (result) {
+                            Dashboard.processPluginConfigurationUpdateResult(result);
+                        })
+                        .catch(function (err) {
+                            Dashboard.hideLoadingMsg();
+                            Dashboard.alert('Erro ao salvar configurações: ' + (err && err.message ? err.message : 'erro desconhecido'));
+                        });
                 }
 
                 // ── Criar Coleções ──────────────────────────────────────────────
-                function executeCreateCollections(page) {
-                    var deleteAll = page.querySelector('#ApagarTudo').checked;
+                function renderExecutionResult(view, isError, message, result) {
+                    var panel = view.querySelector('#executionResultContainer');
+                    var msgEl = view.querySelector('#executionResultMessage');
+                    var metricsEl = view.querySelector('#executionResultMetrics');
+
+                    panel.style.display = 'block';
+                    if (isError) {
+                        panel.classList.add('jfc-result-error');
+                        msgEl.textContent = '❌ ' + message;
+                        metricsEl.innerHTML = '';
+                        return;
+                    }
+
+                    panel.classList.remove('jfc-result-error');
+                    msgEl.textContent = '✅ ' + (message || 'Operação finalizada!');
+
+                    if (!result) {
+                        metricsEl.innerHTML = '';
+                        return;
+                    }
+
+                    var cards = [
+                        { label: 'Criadas', value: result.Created ?? 0 },
+                        { label: 'Atualizadas', value: result.Updated ?? 0 },
+                        { label: 'Puladas', value: result.Skipped ?? 0 },
+                        { label: 'Sem filmes', value: result.Empty ?? 0 },
+                        { label: 'Total de pastas', value: result.Total ?? 0 }
+                    ];
+
+                    metricsEl.innerHTML = cards.map(function (c) {
+                        return '<div class="jfc-metric">' +
+                            '<span class="jfc-metric-value">' + escapeHtml(c.value) + '</span>' +
+                            '<span class="jfc-metric-label">' + escapeHtml(c.label) + '</span>' +
+                            '</div>';
+                    }).join('');
+                }
+
+                function executeCreateCollections(view) {
+                    var deleteAll = view.querySelector('#ApagarTudo').checked;
                     if (!confirm('Deseja iniciar a criação das coleções agora?')) return;
-                    if (deleteAll && !confirm('⚠️ ATENÇÃO: Você marcou APAGAR TODAS as coleções. Deseja continuar?')) return;
+                    if (deleteAll && !confirm('⚠️ ATENÇÃO: Você marcou APAGAR TODAS as coleções antes de criar. Deseja continuar?')) return;
 
                     var body = {
-                        currentPrefix: page.querySelector('#PrefixAtual').value,
-                        newPrefix: page.querySelector('#PrefixNovo').value,
-                        baseFolderPath: page.querySelector('#BaseFolderPath').value,
-                        posterFolderPath: page.querySelector('#PosterFolderPath').value,
+                        currentPrefix: view.querySelector('#PrefixAtual').value,
+                        newPrefix: view.querySelector('#PrefixNovo').value,
+                        baseFolderPath: view.querySelector('#BaseFolderPath').value,
+                        posterFolderPath: view.querySelector('#PosterFolderPath').value,
                         deleteAll: deleteAll,
-                        onlyNew: page.querySelector('#OnlyNew').checked
+                        onlyNew: view.querySelector('#OnlyNew').checked
                     };
 
                     Dashboard.showLoadingMsg();
 
-                    // CORREÇÃO CRÍTICA: Usamos fetch nativo em vez de ApiClient.ajax().
-                    //
-                    // O erro "Request with GET/HEAD method cannot have body" vinha do
-                    // ApiClient.ajax do Jellyfin que, em certas versões, não define
-                    // corretamente o method antes de montar o body, fazendo o browser
-                    // interpretar a requisição como GET.
-                    //
-                    // Com fetch nativo + header de autorização explícito, o método
-                    // POST com body JSON funciona de forma direta e previsível.
                     fetch(ApiClient.getUrl('Plugin/Folder/CreateCollections'), {
                         method: 'POST',
                         headers: {
@@ -314,34 +533,65 @@
                     })
                         .then(function (response) {
                             if (!response.ok) {
-                                return response.json().then(function (err) {
-                                    throw new Error(err.Message || 'Erro HTTP ' + response.status);
-                                });
+                                return response.json()
+                                    .catch(function () { return {}; })
+                                    .then(function (err) {
+                                        throw new Error(err.Message || 'Erro HTTP ' + response.status);
+                                    });
                             }
                             return response.json();
                         })
                         .then(function (result) {
                             Dashboard.hideLoadingMsg();
-                            Dashboard.alert('✅ ' + (result.Message || 'Operação finalizada!'));
+                            renderExecutionResult(view, false, result.Message, result);
                         })
                         .catch(function (err) {
                             Dashboard.hideLoadingMsg();
-                            Dashboard.alert('❌ Erro: ' + err.message);
+                            renderExecutionResult(view, true, err.message, null);
                         });
                 }
 
-                // ── Listar Pastas ───────────────────────────────────────────────
-                function loadFolders(page) {
-                    var path = page.querySelector('#BaseFolderPath').value;
-                    if (!path) { Dashboard.alert('Informe o caminho antes de listar.'); return; }
+                // ── Ferramentas: Listar Pastas e Buscar Duplicados ──────────────
+                function clearToolResults(view) {
+                    view.querySelector('#folderListContainer').style.display = 'none';
+                    view.querySelector('#duplicatesListContainer').style.display = 'none';
+                    view.querySelector('#clearToolsBtn').style.display = 'none';
+                }
+
+                function loadFolders(view) {
+                    var path = view.querySelector('#BaseFolderPath').value;
+                    if (!path) {
+                        Dashboard.alert('Informe o caminho da coleção de filmes antes de listar.');
+                        return;
+                    }
+
+                    var currentPrefix = view.querySelector('#PrefixAtual').value || '';
+                    var newPrefix = view.querySelector('#PrefixNovo').value || '';
+
                     Dashboard.showLoadingMsg();
                     ApiClient.getJSON(ApiClient.getUrl('Plugin/Folder/Subfolders', { path: path }))
                         .then(function (folders) {
-                            var list = page.querySelector('#folderList');
-                            list.innerHTML = (!folders || folders.length === 0)
-                                ? '<li style="padding:8px; color:#aaa;">Nenhuma pasta encontrada.</li>'
-                                : folders.map(function (f) { return '<li style="padding:4px 8px;">' + escapeHtml(f) + '</li>'; }).join('');
-                            page.querySelector('#folderListContainer').style.display = 'block';
+                            var list = view.querySelector('#folderList');
+                            var badge = view.querySelector('#folderCountBadge');
+                            var count = Array.isArray(folders) ? folders.length : 0;
+                            badge.textContent = count + (count === 1 ? ' pasta' : ' pastas');
+
+                            if (count === 0) {
+                                list.innerHTML = '<li style="color:#aaa;">Nenhuma pasta encontrada.</li>';
+                            } else {
+                                list.innerHTML = folders.map(function (folderName) {
+                                    var finalName = applyPrefixRuleLocal(folderName, currentPrefix, newPrefix);
+                                    if (finalName !== folderName) {
+                                        return '<li>📂 ' + escapeHtml(folderName) +
+                                            '<span class="jfc-preview-arrow">→</span>' +
+                                            '<span class="jfc-preview-result">' + escapeHtml(finalName) + '</span></li>';
+                                    }
+                                    return '<li>📂 ' + escapeHtml(folderName) + '</li>';
+                                }).join('');
+                            }
+
+                            view.querySelector('#folderListContainer').style.display = 'block';
+                            view.querySelector('#clearToolsBtn').style.display = 'inline-flex';
                             Dashboard.hideLoadingMsg();
                         })
                         .catch(function () {
@@ -350,30 +600,43 @@
                         });
                 }
 
-                // ── Buscar Duplicados ───────────────────────────────────────────
-                function loadDuplicateMovies(page) {
-                    var path = page.querySelector('#BaseFolderPath').value;
-                    if (!path) { Dashboard.alert('Informe o caminho antes de buscar duplicados.'); return; }
+                function loadDuplicateMovies(view) {
+                    var path = view.querySelector('#BaseFolderPath').value;
+                    if (!path) {
+                        Dashboard.alert('Informe o caminho da coleção de filmes antes de buscar duplicados.');
+                        return;
+                    }
+
                     Dashboard.showLoadingMsg();
                     ApiClient.getJSON(ApiClient.getUrl('Plugin/Folder/DuplicateMovies', { path: path }))
                         .then(function (result) {
-                            var list = page.querySelector('#duplicatesList');
-                            if (!result || !result.Duplicates || result.Duplicates.length === 0) {
-                                list.innerHTML = '<p style="color:#aaa;">Nenhum duplicado. Total: '
-                                    + (result ? result.TotalMoviesScanned : 0) + ' arquivos.</p>';
+                            var list = view.querySelector('#duplicatesList');
+                            var badge = view.querySelector('#duplicatesCountBadge');
+                            var total = result ? (result.TotalMoviesScanned || 0) : 0;
+                            var dups = (result && Array.isArray(result.Duplicates)) ? result.Duplicates : [];
+
+                            badge.textContent = dups.length + (dups.length === 1 ? ' grupo' : ' grupos');
+
+                            if (dups.length === 0) {
+                                list.innerHTML = '<p style="margin:0; color:#81c784;">Nenhum arquivo duplicado encontrado em ' +
+                                    escapeHtml(total) + ' vídeos analisados.</p>';
                             } else {
-                                var html = '<p style="color:#aaa; margin-bottom:10px;">Total: ' + result.TotalMoviesScanned
-                                    + ' arquivos | Grupos: ' + result.Duplicates.length + '</p>';
-                                html += result.Duplicates.map(function (d) {
-                                    return '<div style="margin-bottom:10px; border-bottom:1px solid #444; padding-bottom:8px;">'
-                                        + '<strong>' + escapeHtml(d.MovieName) + '</strong>'
-                                        + ' <span style="color:#e57373;">(' + d.Count + ' cópias)</span><br/>'
-                                        + '<small style="color:#aaa;">' + d.Locations.map(escapeHtml).join('<br/>') + '</small>'
-                                        + '</div>';
+                                var html = '<p style="margin:0 0 12px 0; color:#aaa; font-size:0.86em;">Total analisado: ' +
+                                    escapeHtml(total) + ' vídeos | Grupos duplicados: ' + escapeHtml(dups.length) + '</p>';
+                                html += dups.map(function (d) {
+                                    return '<div class="jfc-dup-item">' +
+                                        '<strong>' + escapeHtml(d.MovieName) + '</strong>' +
+                                        ' <span style="color:#ef9a9a; font-size:0.88em;">(' + escapeHtml(d.Count) + ' cópias)</span>' +
+                                        d.Locations.map(function (loc) {
+                                            return '<span class="jfc-dup-path">' + escapeHtml(loc) + '</span>';
+                                        }).join('') +
+                                        '</div>';
                                 }).join('');
                                 list.innerHTML = html;
                             }
-                            page.querySelector('#duplicatesListContainer').style.display = 'block';
+
+                            view.querySelector('#duplicatesListContainer').style.display = 'block';
+                            view.querySelector('#clearToolsBtn').style.display = 'inline-flex';
                             Dashboard.hideLoadingMsg();
                         })
                         .catch(function () {
@@ -383,90 +646,350 @@
                 }
 
                 // ═══════════════════════════════════════════════════════════════
-                // SELETOR DE DIRETÓRIO CUSTOMIZADO
-                //
-                // Por que não usar o directorybrowser nativo?
-                // O Jellyfin 10.11 está migrando AMD/RequireJS → React.
-                // O módulo 'directorybrowser' existe no bundle mas o require()
-                // AMD falha em certas instalações com o novo layout habilitado.
-                //
-                // Solução: modal próprio que usa GET Plugin/Folder/Subfolders
-                // para navegar no filesystem do servidor. Sem dependências externas.
+                // SELETOR DE DIRETÓRIO MONTADO DINAMICAMENTE NO document.body
                 // ═══════════════════════════════════════════════════════════════
 
-                function openDirBrowser(inputEl) {
-                    _dirInputTarget = inputEl;
-                    _dirCurrentPath = inputEl.value || '/';
-                    loadDirPath(_dirCurrentPath);
-                    document.getElementById('dirBrowserOverlay').classList.add('active');
+                function ensureDirBrowserStyle() {
+                    if (document.getElementById(MODAL_STYLE_ID)) {
+                        return;
+                    }
+
+                    var style = document.createElement('style');
+                    style.id = MODAL_STYLE_ID;
+                    style.textContent =
+                        '#' + MODAL_OVERLAY_ID + ' {' +
+                        '  display: flex; position: fixed; inset: 0; width: 100vw; height: 100vh;' +
+                        '  background: rgba(0, 0, 0, 0.78); z-index: 99999;' +
+                        '  align-items: center; justify-content: center; padding: 16px; box-sizing: border-box;' +
+                        '}' +
+                        '#jfcDirBrowserBox {' +
+                        '  background: #1c1c1c; border: 1px solid #444; border-radius: 8px;' +
+                        '  width: 620px; max-width: 100%; max-height: 82vh;' +
+                        '  display: flex; flex-direction: column; padding: 18px; gap: 10px;' +
+                        '  color: #fff; box-shadow: 0 12px 34px rgba(0,0,0,0.65); box-sizing: border-box;' +
+                        '}' +
+                        '#jfcDirBrowserTitle { font-size: 1.05em; font-weight: 600; margin: 0; }' +
+                        '#jfcDirBrowserCurrentPath {' +
+                        '  font-size: 0.85em; color: #ddd; background: #121212;' +
+                        '  border: 1px solid #333; border-radius: 4px; padding: 8px 10px;' +
+                        '  word-break: break-all; min-height: 1.2em; font-family: Consolas, Menlo, monospace;' +
+                        '}' +
+                        '#jfcDirBrowserNotice {' +
+                        '  display: none; font-size: 0.82em; color: #ffcc80; background: #2c2214;' +
+                        '  border: 1px solid #5c431f; border-radius: 4px; padding: 6px 10px;' +
+                        '}' +
+                        '#jfcDirBrowserList {' +
+                        '  list-style: none; padding: 0; margin: 0; overflow-y: auto; flex: 1;' +
+                        '  border: 1px solid #333; border-radius: 4px; min-height: 250px; max-height: 50vh;' +
+                        '  background: #141414;' +
+                        '}' +
+                        '#jfcDirBrowserList li {' +
+                        '  padding: 9px 12px; cursor: pointer; color: #ddd;' +
+                        '  border-bottom: 1px solid #262626; user-select: none;' +
+                        '}' +
+                        '#jfcDirBrowserList li:hover { background: #2b2b2b; color: #fff; }' +
+                        '#jfcDirBrowserList li.jfc-nav { color: #90caf9; }' +
+                        '#jfcDirBrowserList li.jfc-info { cursor: default; color: #888; }' +
+                        '#jfcDirBrowserList li.jfc-info:hover { background: transparent; color: #888; }' +
+                        '#jfcDirBrowserList li.jfc-error { cursor: default; color: #ef9a9a; }' +
+                        '#jfcDirBrowserList li.jfc-error:hover { background: transparent; color: #ef9a9a; }' +
+                        '#jfcDirBrowserActions { display: flex; gap: 8px; justify-content: flex-end; }' +
+                        '.jfc-btn {' +
+                        '  border: none; border-radius: 4px; padding: 8px 16px; cursor: pointer;' +
+                        '  font-size: 0.9em; font-weight: 600;' +
+                        '}' +
+                        '.jfc-btn-cancel { background: #3a3a3a; color: #fff; }' +
+                        '.jfc-btn-cancel:hover { background: #4a4a4a; }' +
+                        '.jfc-btn-select { background: #00a4dc; color: #fff; }' +
+                        '.jfc-btn-select:hover { background: #00b4f0; }' +
+                        '.jfc-btn-select:disabled { background: #2d4c57; color: #888; cursor: not-allowed; }';
+                    document.head.appendChild(style);
                 }
 
-                function loadDirPath(path) {
-                    var list = document.getElementById('dirBrowserList');
-                    document.getElementById('dirBrowserCurrentPath').textContent = path;
-                    list.innerHTML = '<li style="color:#aaa; padding:8px;">Carregando...</li>';
+                function openDirBrowser(inputEl) {
+                    closeDirBrowser();
+                    ensureDirBrowserStyle();
 
-                    fetch(ApiClient.getUrl('Plugin/Folder/Subfolders', { path: path }), {
-                        headers: { 'Authorization': 'MediaBrowser Token="' + ApiClient.accessToken() + '"' }
-                    })
-                        .then(function (r) { return r.json(); })
-                        .then(function (subfolders) {
-                            list.innerHTML = '';
+                    _dirInputTarget = inputEl;
 
-                            // Botão "voltar um nível"
-                            var parent = parentPath(path);
-                            if (parent !== path) {
-                                var upLi = document.createElement('li');
-                                upLi.className = 'up';
-                                upLi.innerHTML = '📁 .. <span style="color:#666; font-size:0.8em;">(voltar)</span>';
-                                upLi.addEventListener('click', function () { _dirCurrentPath = parent; loadDirPath(parent); });
-                                list.appendChild(upLi);
+                    var overlay = document.createElement('div');
+                    overlay.id = MODAL_OVERLAY_ID;
+                    overlay.innerHTML =
+                        '<div id="jfcDirBrowserBox" role="dialog" aria-modal="true" aria-labelledby="jfcDirBrowserTitle">' +
+                        '  <p id="jfcDirBrowserTitle">Selecionar Diretório</p>' +
+                        '  <div id="jfcDirBrowserCurrentPath"></div>' +
+                        '  <div id="jfcDirBrowserNotice"></div>' +
+                        '  <ul id="jfcDirBrowserList"></ul>' +
+                        '  <div id="jfcDirBrowserActions">' +
+                        '    <button type="button" class="jfc-btn jfc-btn-cancel" id="jfcDirBrowserCancel">Cancelar</button>' +
+                        '    <button type="button" class="jfc-btn jfc-btn-select" id="jfcDirBrowserSelect">Selecionar esta pasta</button>' +
+                        '  </div>' +
+                        '</div>';
+
+                    document.body.appendChild(overlay);
+
+                    overlay.querySelector('#jfcDirBrowserSelect').addEventListener('click', function () {
+                        if (_dirInputTarget && _dirCurrentPath) {
+                            setInputValue(_dirInputTarget, _dirCurrentPath);
+                        }
+                        closeDirBrowser();
+                    });
+
+                    overlay.querySelector('#jfcDirBrowserCancel').addEventListener('click', closeDirBrowser);
+
+                    overlay.addEventListener('click', function (e) {
+                        if (e.target === overlay) {
+                            closeDirBrowser();
+                        }
+                    });
+
+                    _dirKeydownHandler = function (e) {
+                        if (e.key === 'Escape') {
+                            closeDirBrowser();
+                        }
+                    };
+                    document.addEventListener('keydown', _dirKeydownHandler);
+
+                    var initialPath = (inputEl && inputEl.value) ? inputEl.value.trim() : '';
+                    if (initialPath) {
+                        loadDirPath(initialPath, true);
+                    } else {
+                        loadDrives('');
+                    }
+                }
+
+                function closeDirBrowser() {
+                    _requestSeq++;
+
+                    var existing = document.getElementById(MODAL_OVERLAY_ID);
+                    if (existing && existing.parentNode) {
+                        existing.parentNode.removeChild(existing);
+                    }
+
+                    if (_dirKeydownHandler) {
+                        document.removeEventListener('keydown', _dirKeydownHandler);
+                        _dirKeydownHandler = null;
+                    }
+
+                    _dirInputTarget = null;
+                    _dirCurrentPath = '';
+                }
+
+                function fetchJellyfinGet(endpoint, params) {
+                    return fetch(ApiClient.getUrl(endpoint, params), {
+                        method: 'GET',
+                        headers: {
+                            'Authorization': 'MediaBrowser Token="' + ApiClient.accessToken() + '"'
+                        }
+                    });
+                }
+
+                function setDirNotice(message) {
+                    var notice = document.getElementById('jfcDirBrowserNotice');
+                    if (!notice) return;
+                    if (message) {
+                        notice.textContent = message;
+                        notice.style.display = 'block';
+                    } else {
+                        notice.textContent = '';
+                        notice.style.display = 'none';
+                    }
+                }
+
+                function setCurrentPathDisplay(text, selectable) {
+                    var pathEl = document.getElementById('jfcDirBrowserCurrentPath');
+                    var selectBtn = document.getElementById('jfcDirBrowserSelect');
+                    if (pathEl) pathEl.textContent = text;
+                    if (selectBtn) selectBtn.disabled = !selectable;
+                }
+
+                function loadDrives(noticeMsg) {
+                    var list = document.getElementById('jfcDirBrowserList');
+                    if (!list) return;
+
+                    var seq = ++_requestSeq;
+                    _dirCurrentPath = '';
+                    setDirNotice(noticeMsg || '');
+                    setCurrentPathDisplay('Unidades / Raízes do Servidor', false);
+                    list.innerHTML = '<li class="jfc-info">Carregando unidades...</li>';
+
+                    fetchJellyfinGet('Environment/Drives')
+                        .then(function (r) {
+                            if (!r.ok) {
+                                throw new Error('HTTP ' + r.status);
                             }
+                            return r.json();
+                        })
+                        .then(function (drives) {
+                            if (seq !== _requestSeq) return;
+                            var currentList = document.getElementById('jfcDirBrowserList');
+                            if (!currentList) return;
 
-                            if (!subfolders || subfolders.length === 0) {
+                            currentList.innerHTML = '';
+
+                            if (!Array.isArray(drives) || drives.length === 0) {
                                 var empty = document.createElement('li');
-                                empty.style.color = '#666';
-                                empty.textContent = 'Nenhuma subpasta encontrada.';
-                                list.appendChild(empty);
+                                empty.className = 'jfc-info';
+                                empty.textContent = 'Nenhuma unidade encontrada.';
+                                currentList.appendChild(empty);
                                 return;
                             }
 
-                            subfolders.forEach(function (name) {
-                                var full = joinPath(path, name);
+                            drives.forEach(function (drive) {
                                 var li = document.createElement('li');
-                                li.innerHTML = '📂 ' + escapeHtml(name);
-                                li.addEventListener('click', function () { _dirCurrentPath = full; loadDirPath(full); });
-                                list.appendChild(li);
+                                var label = drive.Name && drive.Name !== drive.Path
+                                    ? drive.Name + ' (' + drive.Path + ')'
+                                    : drive.Path;
+                                li.textContent = '💾 ' + label;
+                                li.addEventListener('click', function () {
+                                    loadDirPath(drive.Path, false);
+                                });
+                                currentList.appendChild(li);
                             });
                         })
-                        .catch(function () {
-                            list.innerHTML = '<li style="color:#e57373; padding:8px;">Erro ao acessar o diretório.</li>';
+                        .catch(function (err) {
+                            if (seq !== _requestSeq) return;
+                            var currentList = document.getElementById('jfcDirBrowserList');
+                            if (!currentList) return;
+                            currentList.innerHTML = '<li class="jfc-error">Erro ao listar unidades do servidor (' + escapeHtml(err.message) + ').</li>';
                         });
                 }
 
-                document.getElementById('dirBrowserSelect').addEventListener('click', function () {
-                    if (_dirInputTarget) _dirInputTarget.value = _dirCurrentPath;
-                    closeDirBrowser();
-                });
-                document.getElementById('dirBrowserCancel').addEventListener('click', closeDirBrowser);
-                document.getElementById('dirBrowserOverlay').addEventListener('click', function (e) {
-                    if (e.target === this) closeDirBrowser();
-                });
-
-                function closeDirBrowser() {
-                    document.getElementById('dirBrowserOverlay').classList.remove('active');
-                    _dirInputTarget = null;
+                function fetchParentPath(path) {
+                    return fetchJellyfinGet('Environment/ParentPath', { path: path })
+                        .then(function (r) {
+                            if (!r.ok || r.status === 204) {
+                                return null;
+                            }
+                            return r.text().then(function (text) {
+                                var trimmed = (text || '').trim();
+                                if (!trimmed || trimmed === 'null') {
+                                    return null;
+                                }
+                                try {
+                                    return JSON.parse(trimmed);
+                                } catch (e) {
+                                    return trimmed;
+                                }
+                            });
+                        })
+                        .catch(function () {
+                            return null;
+                        });
                 }
 
-                function parentPath(path) {
-                    var p = path.replace(/\/+$/, '');
-                    if (!p || p === '/') return '/';
-                    var idx = p.lastIndexOf('/');
-                    return idx <= 0 ? '/' : p.substring(0, idx);
+                function loadDirPath(path, allowFallback) {
+                    var list = document.getElementById('jfcDirBrowserList');
+                    if (!list) return;
+
+                    var seq = ++_requestSeq;
+                    _dirCurrentPath = path;
+                    setDirNotice('');
+                    setCurrentPathDisplay(path, true);
+                    list.innerHTML = '<li class="jfc-info">Carregando pastas...</li>';
+
+                    var contentsPromise = fetchJellyfinGet('Environment/DirectoryContents', {
+                        path: path,
+                        includeDirectories: true,
+                        includeFiles: false
+                    }).then(function (r) {
+                        if (!r.ok) {
+                            throw new Error('HTTP ' + r.status);
+                        }
+                        return r.json();
+                    });
+
+                    var parentPromise = fetchParentPath(path);
+
+                    Promise.all([contentsPromise, parentPromise])
+                        .then(function (results) {
+                            if (seq !== _requestSeq) return;
+                            var currentList = document.getElementById('jfcDirBrowserList');
+                            if (!currentList) return;
+
+                            var entries = results[0];
+                            var parentPath = results[1];
+
+                            currentList.innerHTML = '';
+
+                            if (parentPath && parentPath !== path) {
+                                var upLi = document.createElement('li');
+                                upLi.className = 'jfc-nav';
+                                upLi.innerHTML = '📁 .. <span style="color:#888; font-size:0.85em;">(voltar)</span>';
+                                upLi.addEventListener('click', function () {
+                                    loadDirPath(parentPath, false);
+                                });
+                                currentList.appendChild(upLi);
+                            } else {
+                                var drivesLi = document.createElement('li');
+                                drivesLi.className = 'jfc-nav';
+                                drivesLi.textContent = '💾 Unidades / Raízes';
+                                drivesLi.addEventListener('click', function () {
+                                    loadDrives('');
+                                });
+                                currentList.appendChild(drivesLi);
+                            }
+
+                            var dirs = Array.isArray(entries)
+                                ? entries.filter(function (entry) {
+                                    return !entry.Type || entry.Type === 'Directory';
+                                })
+                                : [];
+
+                            dirs.sort(function (a, b) {
+                                return String(a.Name || a.Path || '').localeCompare(String(b.Name || b.Path || ''));
+                            });
+
+                            if (dirs.length === 0) {
+                                var empty = document.createElement('li');
+                                empty.className = 'jfc-info';
+                                empty.textContent = 'Nenhuma subpasta encontrada.';
+                                currentList.appendChild(empty);
+                                return;
+                            }
+
+                            dirs.forEach(function (entry) {
+                                var li = document.createElement('li');
+                                li.textContent = '📂 ' + (entry.Name || entry.Path);
+                                li.addEventListener('click', function () {
+                                    loadDirPath(entry.Path, false);
+                                });
+                                currentList.appendChild(li);
+                            });
+                        })
+                        .catch(function (err) {
+                            if (seq !== _requestSeq) return;
+
+                            if (allowFallback) {
+                                loadDrives('Caminho "' + path + '" não foi encontrado ou não pôde ser acessado. Exibindo raízes do servidor.');
+                                return;
+                            }
+
+                            var currentList = document.getElementById('jfcDirBrowserList');
+                            if (!currentList) return;
+                            currentList.innerHTML = '';
+
+                            var drivesLi = document.createElement('li');
+                            drivesLi.className = 'jfc-nav';
+                            drivesLi.textContent = '💾 Voltar para Unidades / Raízes';
+                            drivesLi.addEventListener('click', function () {
+                                loadDrives('');
+                            });
+                            currentList.appendChild(drivesLi);
+
+                            var errLi = document.createElement('li');
+                            errLi.className = 'jfc-error';
+                            errLi.textContent = 'Erro ao acessar o diretório (' + err.message + ').';
+                            currentList.appendChild(errLi);
+                        });
                 }
 
-                function joinPath(base, name) {
-                    return base.replace(/\/+$/, '') + '/' + name;
+                // ── Utilitários ─────────────────────────────────────────────────
+                function setInputValue(inputEl, value) {
+                    if (!inputEl) return;
+                    inputEl.value = value;
+                    inputEl.dispatchEvent(new Event('input', { bubbles: true }));
+                    inputEl.dispatchEvent(new Event('change', { bubbles: true }));
                 }
 
                 function escapeHtml(str) {

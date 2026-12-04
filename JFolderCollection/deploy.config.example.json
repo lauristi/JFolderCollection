@@ -1,0 +1,10 @@
+{
+  "serverHost": "192.168.0.100",
+  "sshUser": "SEU_USUARIO_UBUNTU",
+  "sshPort": 22,
+  "sshKeyPath": "",
+  "remotePluginDir": "/mnt/docker-data/Apps/jellyfin/config/plugins/JFolderCollection",
+  "containerName": "jellyfin",
+  "useSudo": false,
+  "configuration": "Release"
+}
