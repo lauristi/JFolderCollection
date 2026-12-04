@@ -1,242 +1,198 @@
-﻿# 📁 JFolderCollection
+# JFolderCollection
 
-> Plugin para o **Jellyfin 10.11+** que cria coleções automaticamente a partir da estrutura de pastas do seu servidor de mídia.
-
-![Jellyfin](https://img.shields.io/badge/Jellyfin-10.11%2B-00A4DC?style=flat-square&logo=jellyfin)
-![.NET](https://img.shields.io/badge/.NET-9.0-512BD4?style=flat-square&logo=dotnet)
-![License](https://img.shields.io/badge/License-MIT-green?style=flat-square)
-![Build](https://img.shields.io/badge/Build-Jenkins-D24939?style=flat-square&logo=jenkins)
+Plugin para **Jellyfin 10.11+** que cria e mantém coleções (`BoxSet`) automaticamente a partir da estrutura física de pastas no servidor, com vínculo automático de posters, regra de normalização de prefixos, tarefa agendada nativa e ferramentas de diagnóstico integradas à interface administrativa.
 
 ---
 
-## 📖 Sobre o Plugin
+## Requisitos
 
-O **JFolderCollection** resolve um problema comum em servidores Jellyfin com grandes bibliotecas de filmes organizadas por pastas: criar e manter coleções manualmente é tedioso e propenso a erros.
-
-Com este plugin, você define o diretório raiz onde seus filmes estão organizados e ele se encarrega de:
-
-- Varrer a estrutura de subpastas
-- Criar uma coleção (BoxSet) no Jellyfin para cada subpasta encontrada
-- Vincular os filmes de cada pasta à sua coleção correspondente
-- Aplicar posters automaticamente às coleções
-- Detectar filmes duplicados na sua biblioteca
+- **Jellyfin Server:** `10.11.0` ou superior
+- **SDK para compilação:** [.NET 9.0 SDK](https://dotnet.microsoft.com/download/dotnet/9.0)
+- **Pré-requisito de biblioteca:** os filmes já devem estar indexados na biblioteca do Jellyfin para que sejam associados às coleções.
 
 ---
 
-## 🗂️ Estrutura de Pastas Esperada
+## Funcionalidades
 
-O plugin espera que sua biblioteca esteja organizada da seguinte forma:
+- **Criação e atualização de coleções por pastas:** cada subpasta direta do diretório base representa uma coleção; cada subpasta interna representa um filme.
+- **Execução incremental ou completa:**
+  - Com **Criar apenas novas coleções** marcado, coleções já existentes são preservadas e puladas.
+  - Quando desmarcado, novos filmes encontrados nas pastas são adicionados às coleções existentes via `ICollectionManager.AddToCollectionAsync`, sem gerar coleções duplicadas.
+  - Opção destrutiva opcional (**Apagar todas as coleções antes de criar**) para reconstrução total das coleções na biblioteca (os arquivos físicos no disco permanecem intactos).
+- **Normalização de prefixos (`Buscar por` / `Substituir por`):** permite manter pastas sem acentos ou caracteres especiais no disco (ex.: `Colecao Harry Potter`) enquanto o Jellyfin exibe o nome formatado (`Coleção Harry Potter`), ou remover um prefixo deixando **Substituir por** vazio. Inclui prévia em tempo real na tela de configuração.
+- **Vínculo automático de posters:** associa automaticamente imagens `.png`, `.jpg`, `.jpeg` ou `.webp` (case-insensitive) nomeadas com o nome original da pasta da coleção.
+- **Seletor de diretórios compatível com Jellyfin 10.11:** modal nativo independente de módulos AMD legados, compatível com servidores Linux, Docker e Windows via endpoints `/Environment/*` do Jellyfin.
+- **Ferramentas de diagnóstico:**
+  - **Listar Pastas:** pré-visualiza todas as pastas encontradas já com a regra de prefixo aplicada.
+  - **Buscar Duplicados:** varre recursivamente os vídeos e identifica arquivos com o mesmo nome base em múltiplos caminhos.
+- **Tarefa Agendada nativa (`IScheduledTask`):** disponível em **Painel → Tarefas Agendadas → JFolderCollection → Sincronizar Coleções por Pastas**, permitindo execução em segundo plano e agendamento direto pelo Jellyfin.
+- **Segurança administrativa:** todos os endpoints do plugin exigem privilégios elevados (`RequiresElevation`).
 
+---
+
+## Estrutura Esperada de Pastas
+
+### 1. Diretório de Coleções (`BaseFolderPath`)
+
+```text
+/caminho/para/Colecoes/
+├── Colecao Harry Potter/
+│   ├── Harry Potter e a Pedra Filosofal (2001)/
+│   │   └── Harry Potter e a Pedra Filosofal.mkv
+│   └── Harry Potter e a Camara Secreta (2002)/
+│       └── Harry Potter e a Camara Secreta.mkv
+└── Colecao Matrix/
+    ├── Matrix (1999)/
+    │   └── Matrix.mp4
+    └── Matrix Reloaded (2003)/
+        └── Matrix Reloaded.mp4
 ```
-/mnt/filmes/
-├── Coleção Ação/
-│   ├── Mad Max Fury Road/
-│   │   └── mad.max.fury.road.mkv
-│   └── John Wick/
-│       └── john.wick.mkv
-├── Coleção Ficção Científica/
-│   ├── Interstellar/
-│   │   └── interstellar.mkv
-│   └── Dune/
-│       └── dune.mkv
-└── ...
+
+**Extensões de vídeo suportadas:** `.mkv`, `.mp4`, `.avi`, `.mov`, `.wmv`, `.m4v`, `.flv`, `.webm`, `.mpg`, `.mpeg`.
+
+### 2. Diretório de Posters (`PosterFolderPath` — opcional)
+
+```text
+/caminho/para/Posters/
+├── Colecao Harry Potter.png
+└── Colecao Matrix.jpg
 ```
 
-Cada **subpasta de primeiro nível** vira uma coleção. Cada **subpasta dentro dela** é tratada como um filme.
+- O arquivo de imagem deve possuir o **mesmo nome original da pasta da coleção** (independentemente da regra de prefixo aplicada ao nome exibido no Jellyfin).
+- **Extensões de imagem suportadas:** `.png`, `.jpg`, `.jpeg`, `.webp` (prioridade nesta ordem caso existam múltiplas extensões para a mesma pasta).
 
 ---
 
-## ✨ Funcionalidades
+## Compilação
 
-| Funcionalidade | Descrição |
-|---|---|
-| **Criação de Coleções** | Cria BoxSets no Jellyfin baseado na estrutura de pastas |
-| **Substituição de Prefixo** | Renomeia coleções substituindo um prefixo por outro durante a criação |
-| **Posters Automáticos** | Copia arquivos `.png` da pasta de posters para cada coleção |
-| **Modo Incremental** | Cria apenas coleções novas, pulando as que já existem |
-| **Limpeza Total** | Apaga todas as coleções antes de recriar (reset completo) |
-| **Listar Pastas** | Lista as subpastas do diretório configurado |
-| **Buscar Duplicados** | Detecta arquivos de vídeo com o mesmo nome em locais diferentes |
+Execute na pasta do projeto:
+
+```powershell
+dotnet build -c Release
+```
+
+Os artefatos prontos para implantação serão gerados em `bin\Release\net9.0\`:
+
+- `JFolderCollection.dll`
+- `meta.json`
+- `plugin-thumbnail.png`
 
 ---
 
-## ⚙️ Instalação
+## Instalação no Jellyfin
 
-### Requisitos
+### Instalação Manual (Linux / Docker / Windows)
 
-- Jellyfin **10.11.0** ou superior
-- .NET **9.0** (já incluso no container Jellyfin)
-
-### Instalação Manual
-
-1. Baixe a última versão na aba [Releases](../../releases)
-2. Copie os arquivos para a pasta de plugins do Jellyfin:
+1. Crie a pasta do plugin no diretório de plugins do Jellyfin (ex.: `/config/plugins/JFolderCollection/` no container, ou o volume montado no host).
+2. Copie os três arquivos gerados em `bin\Release\net9.0\` diretamente para a raiz dessa pasta (sem subpasta `Images`):
+   ```text
+   <jellyfin-config>/plugins/JFolderCollection/
+   ├── JFolderCollection.dll
+   ├── meta.json
+   └── plugin-thumbnail.png
    ```
-   /config/plugins/JFolderCollection/
-   ```
-3. Reinicie o servidor Jellyfin
-4. Acesse **Painel → Plugins → JFolderCollection → Configurações**
+3. Reinicie o servidor Jellyfin (em Docker: `docker restart jellyfin`).
+4. Acesse **Painel → Plugins → JFolderCollection → Configurações** e faça um recarregamento forçado (`Ctrl+F5`) no navegador.
 
-### Via Repositório (recomendado)
+> **Nota sobre instalação manual (*sideload*):** o banner *"Ocorreu um erro ao obter os detalhes do plugin no repositório."* na página de resumo do plugin é comportamento padrão do Jellyfin para plugins não publicados em um repositório remoto e não afeta o funcionamento.
 
-1. Acesse **Painel → Plugins → Repositórios**
-2. Clique em **+** e adicione a URL:
+### Implantação Automatizada (Windows → Ubuntu / Docker via SSH)
+
+O projeto inclui [deploy.ps1](deploy.ps1) para compilar, enviar os arquivos via OpenSSH (`scp`/`ssh`) e reiniciar o container Docker automaticamente.
+
+1. Copie [deploy.config.example.json](deploy.config.example.json) para `deploy.config.json` (arquivo já ignorado no `.gitignore`) e preencha os dados do seu servidor:
+   ```json
+   {
+     "serverHost": "192.168.0.100",
+     "sshUser": "seu-usuario",
+     "sshPort": 22,
+     "sshKeyPath": "",
+     "remotePluginDir": "/caminho/do/host/jellyfin/config/plugins/JFolderCollection",
+     "containerName": "jellyfin",
+     "useSudo": false,
+     "configuration": "Release"
+   }
    ```
-   https://raw.githubusercontent.com/lauristi/JFolderCollection/master/manifest.json
+2. Execute a implantação:
+   ```powershell
+   # Compila em Release, envia DLL/meta.json/thumbnail e reinicia o container
+   .\deploy.ps1
+
+   # Alternativa integrada ao MSBuild (opt-in)
+   dotnet build -c Release -p:DeployOnBuild=true
    ```
-3. Acesse **Catálogo**, localize o plugin e instale
-4. Reinicie o servidor
+3. Parâmetros opcionais úteis:
+   ```powershell
+   .\deploy.ps1 -Configuration Debug   # Compila em Debug e envia também o .pdb
+   .\deploy.ps1 -NoRestart             # Apenas copia os arquivos sem reiniciar o container
+   .\deploy.ps1 -SkipBuild             # Implanta a última compilação já existente
+   .\deploy.ps1 -UseSudo               # Usa sudo no servidor remoto para mover arquivos e reiniciar o Docker
+   ```
 
 ---
 
-## 🔧 Configuração
+## Configuração e Uso
 
-Após a instalação, acesse **Painel → Plugins → JFolderCollection → Configurações**.
+Na página de configuração do plugin (**Painel → Plugins → JFolderCollection → Configurações**):
 
-### Diretórios
-
-| Campo | Descrição |
-|---|---|
-| **Caminho da Coleção de Filmes** | Diretório raiz onde as pastas de coleções estão organizadas |
-| **Caminho dos Posters** | Pasta contendo arquivos `.png` com o mesmo nome de cada pasta de coleção |
-
-### Regras de Processamento
-
-| Campo | Descrição |
-|---|---|
-| **Buscar por (Prefixo)** | Texto a ser localizado no nome da pasta |
-| **Substituir por** | Texto pelo qual o prefixo será substituído no nome da coleção |
-| **Criar apenas novas coleções** | Se marcado, pula pastas que já possuem coleção correspondente |
-| **Apagar todas antes de criar** | ⚠️ Remove **todas** as coleções existentes antes de iniciar |
-
-### Exemplo de Substituição de Prefixo
-
-Se suas pastas se chamam `COL_Ação`, `COL_Drama`, etc. e você quer que as coleções apareçam como `Coleção Ação`, `Coleção Drama`:
-
-- **Buscar por:** `COL_`
-- **Substituir por:** `Coleção `
-
-### Posters
-
-Os arquivos de poster devem estar na pasta configurada em **Caminho dos Posters**, com o mesmo nome da pasta da coleção:
-
-```
-/mnt/posters/
-├── Coleção Ação.png
-├── Coleção Ficção Científica.png
-└── ...
-```
+1. **Diretórios do Servidor:** selecione o **Caminho da Coleção de Filmes** e (opcionalmente) o **Caminho dos Posters** usando o botão **Procurar...**.
+2. **Regras de Processamento:**
+   - **Buscar por (Prefixo):** texto exato verificado apenas no início do nome da pasta (ex.: `Colecao`).
+   - **Substituir por:** texto substituto no Jellyfin (ex.: `Coleção`). Deixe em branco para remover o prefixo.
+   - Confira o resultado na **Prévia** exibida abaixo dos campos ou clicando em **Listar Pastas**.
+3. **Salvar e Executar:**
+   - Clique em **Salvar Configurações** para persistir as opções (também utilizadas pela tarefa agendada).
+   - Clique em **Executar Criação de Coleções** para processar imediatamente e visualizar os contadores (`Criadas`, `Atualizadas`, `Puladas`, `Sem filmes`, `Total de pastas`).
+4. **Execução Agendada (Opcional):**
+   - Acesse **Painel → Tarefas Agendadas → JFolderCollection → Sincronizar Coleções por Pastas** para rodar em segundo plano ou adicionar gatilhos periódicos.
 
 ---
 
-## 🛠️ Build e Deploy
+## Endpoints da API
 
-O projeto utiliza **Jenkins** e **Docker** para CI/CD automatizado.
-
-### Pré-requisitos
-
-- Jenkins com acesso ao Docker do host
-- Docker instalado no servidor
-- Container Jellyfin rodando com volume de plugins montado
-
-### Pipeline Jenkins
-
-O `Jenkinsfile` na raiz do projeto define três estágios:
-
-```
-01 - Checkout      → Clona o repositório
-02 - Build Plugin  → Compila via Docker SDK .NET 9
-03 - Deploy        → Copia DLL para o container Jellyfin e reinicia
-```
-
-### Variáveis a Configurar no Jenkinsfile
-
-```groovy
-JELLYFIN_CONTAINER = 'jellyfin'          // Nome do container Docker
-INTERNAL_PLUGIN_PATH = '/config/plugins/JFolderCollection'  // Path interno no container
-```
-
-### Build Manual
-
-```bash
-# Compilar
-dotnet publish JFolderCollection/JFolderCollection.csproj \
-    -c Release \
-    -o ./publish \
-    --no-self-contained \
-    /p:UseAppHost=false
-
-# Copiar para o container
-docker cp ./publish/. jellyfin:/config/plugins/JFolderCollection/
-docker restart jellyfin
-```
-
----
-
-## 🏗️ Arquitetura
-
-```
-JFolderCollection/
-├── Plugin.cs                        # Ponto de entrada — singleton do plugin
-├── Controllers/
-│   └── MainController.cs            # Endpoints REST da API
-├── Configuration/
-│   ├── PluginConfiguration.cs       # Modelo de configuração persistida em XML
-│   └── configPage.html              # Interface administrativa (Embedded Resource)
-├── Models/
-│   └── CreateCollectionRequest.cs   # DTO para criação de coleções
-└── Images/
-    ├── plugin-thumbnail.png
-    └── plugin-icon.png
-```
-
-### Endpoints da API
+Todos os endpoints exigem autenticação de administrador (`Policy = "RequiresElevation"`):
 
 | Método | Rota | Descrição |
-|---|---|---|
-| `GET` | `/Plugin/Folder/Subfolders` | Lista subpastas de um diretório |
-| `GET` | `/Plugin/Folder/DuplicateMovies` | Detecta filmes duplicados |
-| `POST` | `/Plugin/Folder/CreateCollections` | Executa a criação de coleções |
+| :--- | :--- | :--- |
+| `GET` | `/Plugin/Folder/Subfolders?path=...` | Lista as subpastas diretas de um diretório. |
+| `GET` | `/Plugin/Folder/DuplicateMovies?path=...` | Busca recursivamente arquivos de vídeo com nomes duplicados. |
+| `POST` | `/Plugin/Folder/CreateCollections` | Executa a criação/atualização das coleções e agenda o scan da biblioteca. |
 
 ---
 
-## 🔍 Ferramentas de Diagnóstico
+## Estrutura do Projeto
 
-Na página de configurações do plugin, a seção **Ferramentas** oferece:
-
-- **Listar Pastas** — verifica se o caminho configurado está acessível e lista as subpastas encontradas
-- **Buscar Duplicados** — escaneia recursivamente o diretório em busca de arquivos de vídeo com nomes duplicados, exibindo o número de cópias e os caminhos de cada uma
-
----
-
-## 📋 Compatibilidade
-
-| Versão Jellyfin | Compatível |
-|---|---|
-| 10.11.x | ✅ |
-| 10.10.x | ⚠️ Não testado |
-| 10.9.x e anteriores | ❌ |
-
-> **Nota:** O Jellyfin 10.11 migrou o banco de dados interno para EF Core. Este plugin foi desenvolvido e testado exclusivamente contra a versão 10.11+.
-
----
-
-## 🤝 Contribuindo
-
-1. Faça um fork do repositório
-2. Crie uma branch para sua feature: `git checkout -b feature/minha-feature`
-3. Commit suas mudanças: `git commit -m 'feat: minha nova feature'`
-4. Push para a branch: `git push origin feature/minha-feature`
-5. Abra um Pull Request
-
----
-
-## 👤 Autor
-
-**Lauris TI**
+```text
+JFolderCollection/
+├── Configuration/
+│   ├── PluginConfiguration.cs         # Configurações persistidas em XML pelo Jellyfin
+│   └── configPage.html                # Interface administrativa embutida (EmbeddedResource)
+├── Controllers/
+│   └── MainController.cs              # API REST administrativa (/Plugin/Folder/*)
+├── Images/
+│   ├── plugin-icon.png
+│   └── plugin-thumbnail.png           # Thumbnail do plugin
+├── Model/
+│   ├── CollectionSyncResult.cs        # DTO de resumo estatístico da sincronização
+│   ├── CreateCollectionRequest.cs     # DTO da requisição de criação de coleções
+│   └── DuplicateMoviesResult.cs       # DTO do relatório de vídeos duplicados
+├── ScheduledTasks/
+│   └── SyncFolderCollectionsTask.cs   # Tarefa agendada nativa (IScheduledTask)
+├── Services/
+│   ├── ICollectionSyncService.cs      # Contrato de negócio e inspeção de pastas
+│   └── CollectionSyncService.cs       # Implementação da lógica de coleções, posters e duplicados
+├── Plugin.cs                          # Ponto de entrada do plugin (BasePlugin / IHasWebPages)
+├── PluginServiceRegistrator.cs        # Registro de DI (IPluginServiceRegistrator)
+├── JFolderCollection.csproj           # Definição do projeto .NET 9 / Jellyfin 10.11
+├── meta.json                          # Metadados locais do plugin (owner, versão, thumbnail)
+├── deploy.ps1                         # Script de implantação automatizada via SSH/SCP + Docker
+└── deploy.config.example.json         # Modelo de configuração local para o deploy.ps1
+```
 
 ---
 
-## 📄 Licença
+## Solução de Problemas
 
-Este projeto está licenciado sob a licença MIT. Veja o arquivo [LICENSE](LICENSE) para mais detalhes.
+- **Interface desatualizada após atualizar a DLL:** reinicie o container do Jellyfin e pressione `Ctrl+F5` na página do plugin para limpar o cache do `configPage.html`.
+- **Pastas reportadas em `Sem filmes`:** verifique se a biblioteca de filmes do Jellyfin já escaneou os arquivos naquele caminho exato (em Docker, o caminho configurado no plugin deve corresponder ao caminho **dentro do container**, como configurado na biblioteca do Jellyfin).
+- **Conflito ao carregar o plugin:** certifique-se de que a pasta do plugin no Jellyfin contenha apenas `JFolderCollection.dll`, `meta.json` e `plugin-thumbnail.png` (remova eventuais DLLs residuais do servidor de builds antigos).
